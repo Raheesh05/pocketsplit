@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PocketSplit — Split Bills &amp; Trips in Seconds</title>
+  <meta name="description" content="Lightweight bill and group expense splitter that runs in the browser. Split itemized receipts, track trips, and settle up with fewer transfers." />
+  <meta name="theme-color" content="#0D9488" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230D9488'/%3E%3Cpath d='M18 22h28M18 32h18M18 42h24' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='44' cy='32' r='5' fill='%23FDE68A'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand-area">
+          <a href="#" class="brand" id="brandHome" aria-label="PocketSplit Home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M4 7h16M4 12h10M4 17h13" />
+                <circle cx="18" cy="12" r="2.2" fill="#FDE68A" stroke="none" />
+              </svg>
+            </span>
+            <span class="brand-text">
+              <span class="brand-name">PocketSplit</span>
+              <span class="brand-tag">Bill &amp; trip splitter</span>
+            </span>
+          </a>
+
+          <div class="group-switcher-wrap">
+            <button type="button" class="group-switcher-btn" id="groupSwitcherBtn" aria-haspopup="menu" aria-expanded="false">
+              <span class="group-dot" id="activeGroupEmoji" aria-hidden="true">🏖️</span>
+              <span class="group-switcher-name" id="activeGroupName">Weekend Goa Trip</span>
+              <svg class="chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+              </svg>
+            </button>
+            <div class="group-dropdown" id="groupDropdown" role="menu" hidden>
+              <div class="dropdown-section-label">Your Saved Splits</div>
+              <div class="group-list" id="groupList"></div>
+              <div class="dropdown-divider"></div>
+              <button type="button" class="dropdown-action" id="newGroupBtn">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z"/></svg>
+                New Split Group
+              </button>
+              <button type="button" class="dropdown-action" id="duplicateGroupBtn">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7 3.5A1.5 1.5 0 018.5 2h3.879a1.5 1.5 0 011.06.44l3.122 3.12A1.5 1.5 0 0117 6.622V12.5a1.5 1.5 0 01-1.5 1.5h-1v-3.379a3 3 0 00-.879-2.121L10.5 5.379A3 3 0 008.379 4.5H7v-1z"/><path d="M4.5 6A1.5 1.5 0 003 7.5v9A1.5 1.5 0 004.5 18h7a1.5 1.5 0 001.5-1.5v-5.879a1.5 1.5 0 00-.44-1.06L9.44 6.439A1.5 1.5 0 008.378 6H4.5z"/></svg>
+                Duplicate Current
+              </button>
+              <button type="button" class="dropdown-action danger" id="deleteGroupBtn">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4z" clip-rule="evenodd"/></svg>
+                Delete Current Split
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <label class="sr-only" for="currencySelect">Currency</label>
+          <select id="currencySelect" class="currency-select" title="Change currency">
+            <option value="INR">₹ INR</option>
+            <option value="USD">$ USD</option>
+            <option value="EUR">€ EUR</option>
+            <option value="GBP">£ GBP</option>
+            <option value="AED">AED</option>
+            <option value="SGD">S$ SGD</option>
+            <option value="AUD">A$ AUD</option>
+            <option value="CAD">C$ CAD</option>
+            <option value="JPY">¥ JPY</option>
+          </select>
+
+          <button type="button" class="icon-btn" id="themeToggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+            </svg>
+          </button>
+
+          <button type="button" class="btn btn-primary" id="openShareBtn">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M13 4.5a2.5 2.5 0 11.702 1.737L6.97 9.604a2.518 2.518 0 010 .792l6.733 3.367a2.5 2.5 0 11-.671 1.341l-6.733-3.367a2.5 2.5 0 110-3.475l6.733-3.366A2.52 2.52 0 0113 4.5z"/></svg>
+            <span>Share</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-container">
+      <!-- Sample Banner (shown on demo groups) -->
+      <div class="sample-banner" id="sampleBanner" hidden>
+        <div class="sample-banner-text">
+          <span class="pill-badge">Sample</span>
+          <span>Sample trip loaded. Edit anything here or start a new split.</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="startFreshBtn">Start fresh split</button>
+      </div>
+
+      <!-- Hero Summary Strip -->
+      <section class="stats-strip" aria-label="Split summary">
+        <div class="stat-card">
+          <span class="stat-label">Total Spent</span>
+          <span class="stat-value" id="statTotal">₹0</span>
+          <span class="stat-sub" id="statExpenseCount">0 expenses</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Average / Person</span>
+          <span class="stat-value" id="statAverage">₹0</span>
+          <span class="stat-sub" id="statMemberCount">0 people</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Transfers Needed</span>
+          <span class="stat-value" id="statTransfers">0</span>
+          <span class="stat-sub" id="statTransferNote">Optimized minimum</span>
+        </div>
+        <div class="stat-card stat-card-accent">
+          <span class="stat-label">Quick Actions</span>
+          <div class="stat-quick-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="addExpenseHeroBtn">+ Add Expense</button>
+            <button type="button" class="btn btn-soft btn-sm" id="addMemberHeroBtn">+ Person</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode Switcher Tabs -->
+      <div class="mode-bar">
+        <div class="segmented-tabs" role="tablist" aria-label="Workspace mode">
+          <button type="button" class="seg-tab active" role="tab" aria-selected="true" data-tab="ledger" id="tabLedger">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4.75A.75.75 0 013.75 4h12.5a.75.75 0 010 1.5H3.75A.75.75 0 013 4.75zM3 10a.75.75 0 01.75-.75h12.5a.75.75 0 010 1.5H3.75A.75.75 0 013 10zm0 5.25a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75z"/></svg>
+            Group Ledger
+          </button>
+          <button type="button" class="seg-tab" role="tab" aria-selected="false" data-tab="quickbill" id="tabQuickBill">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.5 2A1.5 1.5 0 003 3.5v13A1.5 1.5 0 004.5 18h11a1.5 1.5 0 001.5-1.5V7.621a1.5 1.5 0 00-.44-1.06l-4.12-4.122A1.5 1.5 0 0011.378 2H4.5zm2.25 8.5a.75.75 0 000 1.5h6.5a.75.75 0 000-1.5h-6.5zm0 3a.75.75 0 000 1.5h4.5a.75.75 0 000-1.5h-4.5z" clip-rule="evenodd"/></svg>
+            Quick Bill &amp; Tip
+          </button>
+        </div>
+
+        <div class="group-members-row" id="memberChipsRow" aria-label="Group members"></div>
+      </div>
+
+      <!-- Workspace Grid -->
+      <div class="workspace-grid">
+        <!-- Left Main Panel -->
+        <div class="workspace-main">
+          <!-- TAB 1: GROUP LEDGER -->
+          <div id="panelLedger" class="tab-panel active" role="tabpanel" aria-labelledby="tabLedger">
+            <div class="panel-header">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/></svg>
+                <input type="search" id="expenseSearch" class="search-input" placeholder="Search expenses or payer..." />
+              </div>
+              <div class="filter-chips" id="categoryFilters">
+                <button type="button" class="chip active" data-cat="all">All</button>
+                <button type="button" class="chip" data-cat="food">🍽️ Food</button>
+                <button type="button" class="chip" data-cat="stay">🏨 Stay</button>
+                <button type="button" class="chip" data-cat="travel">🚗 Travel</button>
+                <button type="button" class="chip" data-cat="shopping">🛍️ Shop</button>
+                <button type="button" class="chip" data-cat="bills">⚡ Bills</button>
+              </div>
+            </div>
+
+            <div class="expense-list" id="expenseList"></div>
+          </div>
+
+          <!-- TAB 2: QUICK BILL & TIP CALCULATOR -->
+          <div id="panelQuickBill" class="tab-panel" role="tabpanel" aria-labelledby="tabQuickBill" hidden>
+            <div class="card qb-card">
+              <div class="qb-head">
+                <div>
+                  <h2 class="card-title">Instant Restaurant &amp; Receipt Split</h2>
+                  <p class="card-desc">Add dishes or switch to a quick total. Tax &amp; tip split proportionally.</p>
+                </div>
+                <div class="qb-mode-toggle" role="group" aria-label="Quick bill mode">
+                  <button type="button" class="qb-mode-btn active" data-qbmode="items" id="qbModeItems">By Items</button>
+                  <button type="button" class="qb-mode-btn" data-qbmode="even" id="qbModeEven">Even Total</button>
+                </div>
+              </div>
+
+              <!-- By Items Mode -->
+              <div id="qbItemsSection">
+                <div class="qb-item-list" id="qbItemList"></div>
+                <form class="qb-add-item" id="qbAddItemForm">
+                  <input type="text" id="qbItemName" class="input" placeholder="Item name (e.g. Wood-fired Pizza)" required />
+                  <input type="number" id="qbItemPrice" class="input qb-price-input" placeholder="Price" step="0.01" min="0.01" required />
+                  <button type="submit" class="btn btn-primary">+ Add Item</button>
+                </form>
+              </div>
+
+              <!-- Even Total Mode -->
+              <div id="qbEvenSection" hidden>
+                <div class="qb-even-grid">
+                  <div class="field">
+                    <label for="qbEvenTotal">Subtotal Amount</label>
+                    <input type="number" id="qbEvenTotal" class="input input-lg" step="0.01" min="0" placeholder="0.00" />
+                  </div>
+                  <div class="field">
+                    <label for="qbEvenPeople">Split Between</label>
+                    <div class="stepper">
+                      <button type="button" class="stepper-btn" id="qbPeopleMinus" aria-label="Decrease people">−</button>
+                      <input type="number" id="qbEvenPeople" class="input stepper-val" min="1" max="100" value="4" />
+                      <button type="button" class="stepper-btn" id="qbPeoplePlus" aria-label="Increase people">+</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tax & Tip Controls -->
+              <div class="qb-modifiers">
+                <div class="mod-group">
+                  <div class="mod-label-row">
+                    <label for="qbTaxInput">Tax / GST (%)</label>
+                    <span class="mod-amount" id="qbTaxAmount">₹0</span>
+                  </div>
+                  <div class="preset-chips" data-target="tax">
+                    <button type="button" class="chip" data-val="0">0%</button>
+                    <button type="button" class="chip active" data-val="5">5%</button>
+                    <button type="button" class="chip" data-val="12">12%</button>
+                    <button type="button" class="chip" data-val="18">18%</button>
+                    <input type="number" id="qbTaxInput" class="input input-xs" min="0" max="100" step="0.5" value="5" aria-label="Custom tax percent" />
+                  </div>
+                </div>
+
+                <div class="mod-group">
+                  <div class="mod-label-row">
+                    <label for="qbTipInput">Tip (%)</label>
+                    <span class="mod-amount" id="qbTipAmount">₹0</span>
+                  </div>
+                  <div class="preset-chips" data-target="tip">
+                    <button type="button" class="chip" data-val="0">0%</button>
+                    <button type="button" class="chip" data-val="5">5%</button>
+                    <button type="button" class="chip active" data-val="10">10%</button>
+                    <button type="button" class="chip" data-val="15">15%</button>
+                    <input type="number" id="qbTipInput" class="input input-xs" min="0" max="100" step="0.5" value="10" aria-label="Custom tip percent" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Bill Breakdown -->
+              <div class="qb-summary" id="qbSummary"></div>
+
+              <div class="qb-footer">
+                <div class="qb-payer-pick">
+                  <label for="qbPayerSelect">Paid by</label>
+                  <select id="qbPayerSelect" class="select"></select>
+                </div>
+                <div class="qb-footer-actions">
+                  <button type="button" class="btn btn-outline" id="qbCopyBtn">Copy Breakdown</button>
+                  <button type="button" class="btn btn-primary" id="qbSaveToLedgerBtn">Save to Group Ledger</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sticky Summary Sidebar -->
+        <aside class="workspace-side" aria-label="Balances and settlements">
+          <!-- Settle Up Card -->
+          <div class="card settle-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Smart Settle Up</h2>
+                <p class="card-desc">Fewest transfers to clear everyone</p>
+              </div>
+              <span class="pill-badge badge-emerald" id="settlementStatusPill">Balanced</span>
+            </div>
+            <div class="transfer-list" id="transferList"></div>
+          </div>
+
+          <!-- Balances Card -->
+          <div class="card balance-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Net Balances</h2>
+                <p class="card-desc">Paid minus fair share</p>
+              </div>
+              <button type="button" class="btn-link" id="manageMembersBtn">Edit people</button>
+            </div>
+            <div class="balance-list" id="balanceList"></div>
+          </div>
+
+          <!-- Category Breakdown Mini Chart -->
+          <div class="card chart-card" id="categoryChartCard">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Where Money Went</h2>
+                <p class="card-desc">Spending by category</p>
+              </div>
+            </div>
+            <div class="category-bars" id="categoryBars"></div>
+          </div>
+        </aside>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <span>PocketSplit &bull; Open source (<a href="https://github.com/Raheesh05/pocketsplit" target="_blank" rel="noopener noreferrer" class="btn-link" style="padding:0;">GitHub</a>) &bull; Data stays in your browser</span>
+      <button type="button" class="btn-link" id="footerShareBtn">Share this split</button>
+    </footer>
+  </div>
+
+  <!-- MODAL: Add / Edit Expense -->
+  <div class="modal-backdrop" id="expenseModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="expenseModalTitle">
+      <div class="modal-header">
+        <h3 id="expenseModalTitle">Add Expense</h3>
+        <button type="button" class="icon-btn modal-close" data-close="expenseModal" aria-label="Close">×</button>
+      </div>
+      <form id="expenseForm" class="modal-body">
+        <input type="hidden" id="expId" />
+        <div class="form-row-2">
+          <div class="field">
+            <label for="expTitle">Description</label>
+            <input type="text" id="expTitle" class="input" placeholder="e.g. Beachside dinner" required />
+          </div>
+          <div class="field">
+            <label for="expAmount">Amount (<span id="expCurrencySym">₹</span>)</label>
+            <input type="number" id="expAmount" class="input" step="0.01" min="0.01" placeholder="0.00" required />
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="field">
+            <label for="expPayer">Paid by</label>
+            <select id="expPayer" class="select" required></select>
+          </div>
+          <div class="field">
+            <label for="expCategory">Category</label>
+            <select id="expCategory" class="select">
+              <option value="food">🍽️ Food &amp; Drinks</option>
+              <option value="stay">🏨 Stay &amp; Rent</option>
+              <option value="travel">🚗 Travel &amp; Fuel</option>
+              <option value="shopping">🛍️ Shopping</option>
+              <option value="bills">⚡ Bills &amp; Utilities</option>
+              <option value="other">✨ Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="expDate">Date</label>
+            <input type="date" id="expDate" class="input" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Split Method</label>
+          <div class="split-method-tabs" role="group" aria-label="Split method">
+            <button type="button" class="sm-tab active" data-method="equal">Equal</button>
+            <button type="button" class="sm-tab" data-method="exact">Exact</button>
+            <button type="button" class="sm-tab" data-method="percent">Percent %</button>
+            <button type="button" class="sm-tab" data-method="shares">Shares (x)</button>
+          </div>
+        </div>
+
+        <div class="split-editor" id="splitEditor"></div>
+        <div class="split-validation" id="splitValidation"></div>
+
+        <div class="field">
+          <label for="expNote">Note (optional)</label>
+          <input type="text" id="expNote" class="input" placeholder="Receipt ref, order details, etc." />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="expenseModal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="saveExpenseBtn">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Manage People -->
+  <div class="modal-backdrop" id="membersModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="membersModalTitle">
+      <div class="modal-header">
+        <h3 id="membersModalTitle">Group Members</h3>
+        <button type="button" class="icon-btn modal-close" data-close="membersModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="addMemberForm" class="add-member-form">
+          <input type="text" id="newMemberName" class="input" placeholder="Name (e.g. Priya)" required maxlength="28" />
+          <input type="text" id="newMemberHandle" class="input" placeholder="UPI / @handle (optional)" maxlength="48" />
+          <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+        <p class="hint-text">Payment handles (like UPI ID or @Venmo) appear in your shared summary so people pay back faster.</p>
+        <div class="members-manage-list" id="membersManageList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: New Split Group -->
+  <div class="modal-backdrop" id="newGroupModal" hidden>
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="newGroupModalTitle">
+      <div class="modal-header">
+        <h3 id="newGroupModalTitle">Create New Split</h3>
+        <button type="button" class="icon-btn modal-close" data-close="newGroupModal" aria-label="Close">×</button>
+      </div>
+      <form id="newGroupForm" class="modal-body">
+        <div class="field">
+          <label for="newGroupName">Split Name</label>
+          <input type="text" id="newGroupName" class="input" placeholder="e.g. Flatmates April, Dinner Party..." required maxlength="40" />
+        </div>
+        <div class="field">
+          <label>Icon</label>
+          <div class="emoji-picker" id="emojiPicker">
+            <button type="button" class="emoji-opt active" data-emoji="🎉">🎉</button>
+            <button type="button" class="emoji-opt" data-emoji="🏖️">🏖️</button>
+            <button type="button" class="emoji-opt" data-emoji="🍕">🍕</button>
+            <button type="button" class="emoji-opt" data-emoji="🏠">🏠</button>
+            <button type="button" class="emoji-opt" data-emoji="🚗">🚗</button>
+            <button type="button" class="emoji-opt" data-emoji="☕">☕</button>
+            <button type="button" class="emoji-opt" data-emoji="🛍️">🛍️</button>
+            <button type="button" class="emoji-opt" data-emoji="✈️">✈️</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="newGroupPeople">People (comma-separated)</label>
+          <input type="text" id="newGroupPeople" class="input" placeholder="You, Alex, Sam, Maya" value="You, Alex, Sam" required />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="newGroupModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Split</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Share & Export -->
+  <div class="modal-backdrop" id="shareModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+      <div class="modal-header">
+        <h3 id="shareModalTitle">Share &amp; Export Summary</h3>
+        <button type="button" class="icon-btn modal-close" data-close="shareModal" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-preview-card">
+          <canvas id="shareCanvas" width="760" height="460" aria-label="Shareable summary card preview"></canvas>
+        </div>
+
+        <div class="share-actions-grid">
+          <button type="button" class="share-action-btn" id="copyWhatsAppBtn">
+            <span class="sa-icon">💬</span>
+            <span class="sa-title">Copy Text Summary</span>
+            <span class="sa-sub">Ready for WhatsApp / SMS</span>
+          </button>
+          <button type="button" class="share-action-btn" id="copyLinkBtn">
+            <span class="sa-icon">🔗</span>
+            <span class="sa-title">Copy Shareable Link</span>
+            <span class="sa-sub">No login needed to view</span>
+          </button>
+          <button type="button" class="share-action-btn" id="downloadPngBtn">
+            <span class="sa-icon">🖼️</span>
+            <span class="sa-title">Download Image</span>
+            <span class="sa-sub">Crisp PNG receipt card</span>
+          </button>
+          <button type="button" class="share-action-btn" id="printSummaryBtn">
+            <span class="sa-icon">🖨️</span>
+            <span class="sa-title">Print / Save PDF</span>
+            <span class="sa-sub">Clean formatted report</span>
+          </button>
+        </div>
+
+        <div class="field">
+          <label for="shareTextPreview">Message Preview</label>
+          <textarea id="shareTextPreview" class="textarea" rows="6" readonly></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="utils.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "PocketSplit — Split Bills & Trips in Seconds",
+  "short_name": "PocketSplit",
+  "description": "Lightweight bill and group expense splitter that runs locally in the browser.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f8f7",
+  "theme_color": "#0D9488",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230D9488'/%3E%3Cpath d='M52 66h88M52 96h54M52 126h74' stroke='white' stroke-width='15' stroke-linecap='round'/%3E%3Ccircle cx='132' cy='96' r='15' fill='%23FDE68A'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
